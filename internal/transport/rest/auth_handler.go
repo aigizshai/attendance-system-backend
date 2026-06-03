@@ -4,6 +4,7 @@ import (
 	"attendance-system-backend/internal/service"
 	"attendance-system-backend/internal/transport/dto"
 	"encoding/json"
+	"log"
 	"net/http"
 	"strings"
 )
@@ -31,6 +32,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	token, err := h.authService.Login(r.Context(), req.Email, req.Password, req.Fingerprint, ip)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusUnauthorized)
+		log.Print(err)
 		return
 	}
 	resp := dto.LoginResponse{Token: token}

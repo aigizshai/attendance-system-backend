@@ -21,3 +21,10 @@ func (s *DeviceService) ListUserDevices(ctx context.Context, userID int) ([]mode
 func (s *DeviceService) ConfirmDevice(ctx context.Context, deviceID int) error {
 	return s.deviceRepo.UpdateConfirmed(ctx, deviceID, true)
 }
+func (s *DeviceService) ListAllDevices(ctx context.Context) ([]models.Device, error) {
+	return s.deviceRepo.ListAll(ctx)
+}
+
+func (s *DeviceService) DeleteDevice(ctx context.Context, deviceID int) error {
+	return s.deviceRepo.DeleteByID(ctx, deviceID)
+}

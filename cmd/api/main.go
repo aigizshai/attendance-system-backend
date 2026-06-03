@@ -8,17 +8,29 @@ import (
 	"os/signal"
 	"time"
 
+	"github.com/golang-migrate/migrate/v4"
+	_ "github.com/golang-migrate/migrate/v4/database/postgres"
+	_ "github.com/golang-migrate/migrate/v4/source/file"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"attendance-system-backend/internal/config"
 	"attendance-system-backend/internal/repository/postgres"
 	"attendance-system-backend/internal/service"
 	"attendance-system-backend/internal/transport/rest"
-
-	"github.com/jackc/pgx/v5/pgxpool"
-
-	"github.com/golang-migrate/migrate/v4"
-	_ "github.com/golang-migrate/migrate/v4/database/postgres"
-	_ "github.com/golang-migrate/migrate/v4/source/file"
 )
+
+func runMigrations(dbURL string) error {
+	m, err := migrate.New("file://internal/migrations", dbURL)
+	if err != nil {
+		return err
+	}
+	defer m.Close()
+	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
+		return err
+	}
+	log.Println("Migrations applied successfully")
+	return nil
+}
 
 func main() {
 	cfg, err := config.Load()
@@ -26,7 +38,7 @@ func main() {
 		log.Fatal("Failed to load config:", err)
 	}
 
-	// Выполняем миграции
+	// Миграции
 	if err := runMigrations(cfg.DBURL); err != nil {
 		log.Fatal("Migration failed:", err)
 	}
@@ -47,15 +59,29 @@ func main() {
 	attendanceRepo := postgres.NewAttendanceRepo(pool)
 	apRepo := postgres.NewAccessPointRepo(pool)
 	importRepo := postgres.NewImportRepo(pool)
+	disciplineRepo := postgres.NewDisciplineRepo(pool) // <-- создаём
 
 	// Сервисы
 	authService := service.NewAuthService(userRepo, deviceRepo, loginRepo, sessionRepo, cfg)
 	attendanceService := service.NewAttendanceService(attendanceRepo, scheduleRepo, apRepo)
 	scheduleService := service.NewScheduleService(scheduleRepo, importRepo, userRepo)
 	deviceService := service.NewDeviceService(deviceRepo)
+	teacherService := service.NewTeacherService(scheduleRepo, userRepo, attendanceRepo)
 
-	// Роутер
-	router := rest.NewRouter(authService, attendanceService, scheduleService, deviceService, sessionRepo, cfg)
+	// Роутер (accessPointHandler создаётся внутри router)
+	router := rest.NewRouter(
+		authService,
+		attendanceService,
+		scheduleService,
+		deviceService,
+		teacherService,
+		scheduleRepo,
+		disciplineRepo, // <-- передаём
+		userRepo,
+		apRepo,
+		sessionRepo,
+		cfg,
+	)
 
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,
@@ -82,17 +108,4 @@ func main() {
 		log.Fatal("Server forced to shutdown:", err)
 	}
 	log.Println("Server exited")
-}
-
-func runMigrations(dbURL string) error {
-	m, err := migrate.New("file://internal/migrations", dbURL)
-	if err != nil {
-		return err
-	}
-	defer m.Close()
-	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
-		return err
-	}
-	log.Println("Migrations applied successfully (or no changes)")
-	return nil
 }

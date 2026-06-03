@@ -19,3 +19,9 @@ type Attendance struct {
 	IPAddress  *string          `db:"ip_address" json:"ip_address,omitempty"`
 	APMAC      *string          `db:"ap_mac" json:"ap_mac,omitempty"`
 }
+
+type AttendanceWithStudent struct {
+	Attendance
+	StudentFullName string `json:"student_full_name"`
+	StudentCard     string `json:"student_card"`
+}

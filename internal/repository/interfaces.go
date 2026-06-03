@@ -12,6 +12,12 @@ type UserRepository interface {
 	GetByID(ctx context.Context, id int) (*models.User, error)
 	GetStudentByUserID(ctx context.Context, userID int) (*models.Student, error)
 	GetTeacherByUserID(ctx context.Context, userID int) (*models.Teacher, error)
+	GetStudentsByGroup(ctx context.Context, groupID int) ([]models.StudentWithUser, error)
+	GetGroupByID(ctx context.Context, id int) (*models.Group, error)
+	GetStudentWithUserByID(ctx context.Context, studentID int) (*models.StudentWithUser, error)
+	ListGroups(ctx context.Context) ([]models.Group, error)
+	CreateStudent(ctx context.Context, s *models.Student) error
+	CreateTeacher(ctx context.Context, t *models.Teacher) error
 }
 
 type DeviceRepository interface {
@@ -21,6 +27,8 @@ type DeviceRepository interface {
 	ListByUser(ctx context.Context, userID int) ([]models.Device, error)
 	UpdateConfirmed(ctx context.Context, deviceID int, confirmed bool) error
 	UpdateLastSeen(ctx context.Context, deviceID int) error
+	ListAll(ctx context.Context) ([]models.Device, error)
+	DeleteByID(ctx context.Context, id int) error
 }
 
 type LoginHistoryRepository interface {
@@ -43,6 +51,11 @@ type ScheduleRepository interface {
 	GetByDateRange(ctx context.Context, groupID int, from, to time.Time) ([]models.Schedule, error)
 	DeleteByDateRange(ctx context.Context, groupID int, from, to time.Time) error
 	Upsert(ctx context.Context, sch *models.Schedule) error // создание или обновление
+	GetSchedulesByTeacher(ctx context.Context, teacherID int, from, to time.Time) ([]models.Schedule, error)
+	GetSchedulesByGroup(ctx context.Context, groupID int, from, to time.Time) ([]models.Schedule, error)
+	GetFiltered(ctx context.Context, groupID int, from, to time.Time) ([]models.Schedule, error)
+	UpdatePartial(ctx context.Context, id int, updates map[string]interface{}) error
+	Delete(ctx context.Context, id int) error
 }
 
 type AttendanceRepository interface {
@@ -57,8 +70,17 @@ type AccessPointRepository interface {
 	GetByMAC(ctx context.Context, mac string) (*models.AccessPoint, error)
 	Create(ctx context.Context, ap *models.AccessPoint) error
 	List(ctx context.Context) ([]models.AccessPoint, error)
+	Update(ctx context.Context, ap *models.AccessPoint) error
+	Delete(ctx context.Context, id int) error
 }
 
 type ImportRepository interface {
 	CreateLog(ctx context.Context, imp *models.ScheduleImport) error
+}
+
+type DisciplineRepository interface {
+	List(ctx context.Context) ([]models.Discipline, error)
+	Create(ctx context.Context, d *models.Discipline) error
+	Update(ctx context.Context, d *models.Discipline) error
+	Delete(ctx context.Context, id int) error
 }

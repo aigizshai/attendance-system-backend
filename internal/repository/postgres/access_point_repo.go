@@ -49,3 +49,15 @@ func (r *AccessPointRepo) List(ctx context.Context) ([]models.AccessPoint, error
 	}
 	return points, rows.Err()
 }
+
+func (r *AccessPointRepo) Update(ctx context.Context, ap *models.AccessPoint) error {
+	query := `UPDATE access_points SET mac_address=$1, room=$2, building=$3, description=$4 WHERE id=$5`
+	_, err := r.pool.Exec(ctx, query, ap.MACAddress, ap.Room, ap.Building, ap.Description, ap.ID)
+	return err
+}
+
+func (r *AccessPointRepo) Delete(ctx context.Context, id int) error {
+	query := `DELETE FROM access_points WHERE id=$1`
+	_, err := r.pool.Exec(ctx, query, id)
+	return err
+}

@@ -104,3 +104,80 @@ func (r *ScheduleRepo) Upsert(ctx context.Context, sch *models.Schedule) error {
 		sch.Date, sch.StartTime, sch.EndTime).Scan(&sch.ID)
 	return err
 }
+
+func (r *ScheduleRepo) GetSchedulesByTeacher(ctx context.Context, teacherID int, from, to time.Time) ([]models.Schedule, error) {
+	query := `SELECT id, group_id, discipline_id, teacher_name, room, date, start_time, end_time
+              FROM schedule
+              WHERE teacher_id = $1 AND date BETWEEN $2 AND $3
+              ORDER BY start_time`
+	rows, err := r.pool.Query(ctx, query, teacherID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var schedules []models.Schedule
+	for rows.Next() {
+		var s models.Schedule
+		err := rows.Scan(&s.ID, &s.GroupID, &s.DisciplineID, &s.TeacherName, &s.Room, &s.Date, &s.StartTime, &s.EndTime)
+		if err != nil {
+			return nil, err
+		}
+		schedules = append(schedules, s)
+	}
+	return schedules, rows.Err()
+}
+
+func (r *ScheduleRepo) GetSchedulesByGroup(ctx context.Context, groupID int, from, to time.Time) ([]models.Schedule, error) {
+	query := `SELECT id, group_id, discipline_id, teacher_name, room, date, start_time, end_time
+              FROM schedule
+              WHERE group_id = $1 AND date BETWEEN $2 AND $3
+              ORDER BY start_time`
+	rows, err := r.pool.Query(ctx, query, groupID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var schedules []models.Schedule
+	for rows.Next() {
+		var s models.Schedule
+		err := rows.Scan(&s.ID, &s.GroupID, &s.DisciplineID, &s.TeacherName, &s.Room, &s.Date, &s.StartTime, &s.EndTime)
+		if err != nil {
+			return nil, err
+		}
+		schedules = append(schedules, s)
+	}
+	return schedules, rows.Err()
+}
+func (r *ScheduleRepo) GetFiltered(ctx context.Context, groupID int, from, to time.Time) ([]models.Schedule, error) {
+	query := `SELECT id, group_id, discipline_id, teacher_name, room, date, start_time, end_time
+              FROM schedule WHERE ($1 = 0 OR group_id = $1)
+              AND ($2::date IS NULL OR date >= $2)
+              AND ($3::date IS NULL OR date <= $3)
+              ORDER BY start_time`
+	rows, err := r.pool.Query(ctx, query, groupID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var schedules []models.Schedule
+	for rows.Next() {
+		var s models.Schedule
+		if err := rows.Scan(&s.ID, &s.GroupID, &s.DisciplineID, &s.TeacherName, &s.Room, &s.Date, &s.StartTime, &s.EndTime); err != nil {
+			return nil, err
+		}
+		schedules = append(schedules, s)
+	}
+	return schedules, rows.Err()
+}
+
+func (r *ScheduleRepo) UpdatePartial(ctx context.Context, id int, updates map[string]interface{}) error {
+	// Для простоты – обновление всех полей через структуру; в реальном проекте лучше динамический запрос
+	// Пока реализуем базовое обновление через отдельные методы или просто вернём ошибку
+	return errors.New("not implemented")
+}
+
+func (r *ScheduleRepo) Delete(ctx context.Context, id int) error {
+	query := `DELETE FROM schedule WHERE id = $1`
+	_, err := r.pool.Exec(ctx, query, id)
+	return err
+}

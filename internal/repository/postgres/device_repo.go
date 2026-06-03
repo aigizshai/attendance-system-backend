@@ -75,3 +75,27 @@ func (r *DeviceRepo) UpdateLastSeen(ctx context.Context, deviceID int) error {
 	_, err := r.pool.Exec(ctx, query, deviceID)
 	return err
 }
+func (r *DeviceRepo) ListAll(ctx context.Context) ([]models.Device, error) {
+	query := `SELECT id, user_id, fingerprint_hash, device_type, first_seen, last_seen, confirmed
+              FROM devices ORDER BY user_id, first_seen DESC`
+	rows, err := r.pool.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var devices []models.Device
+	for rows.Next() {
+		var d models.Device
+		if err := rows.Scan(&d.ID, &d.UserID, &d.FingerprintHash, &d.DeviceType, &d.FirstSeen, &d.LastSeen, &d.Confirmed); err != nil {
+			return nil, err
+		}
+		devices = append(devices, d)
+	}
+	return devices, rows.Err()
+}
+
+func (r *DeviceRepo) DeleteByID(ctx context.Context, id int) error {
+	query := `DELETE FROM devices WHERE id = $1`
+	_, err := r.pool.Exec(ctx, query, id)
+	return err
+}

@@ -36,3 +36,8 @@ type Group struct {
 	Name           string `db:"name" json:"name"`
 	Specialization string `db:"specialization" json:"specialization"`
 }
+type StudentWithUser struct {
+	Student
+	FullName string `json:"full_name"`
+	Email    string `json:"email"`
+}
